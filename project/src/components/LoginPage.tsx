@@ -5,21 +5,36 @@ import { GraduationCap } from 'lucide-react';
 export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [role, setRole] = useState('student');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
   const [lampOn, setLampOn] = useState(false);
   const [isPulling, setIsPulling] = useState(false);
-  const { signIn } = useAuth();
+  const [isSignUp, setIsSignUp] = useState(false);
+  const { signIn, signUp } = useAuth();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     setLoading(true);
 
     try {
-      await signIn(email, password);
-    } catch (err) {
-      setError('Invalid email or password');
+      if (isSignUp) {
+        await signUp(email, password, name, role);
+        setSuccess('Account created successfully! You can now sign in.');
+        setIsSignUp(false);
+        setEmail('');
+        setPassword('');
+        setName('');
+        setRole('student');
+      } else {
+        await signIn(email, password);
+      }
+    } catch (err: any) {
+      setError(isSignUp ? (err.message || 'Failed to create account') : 'Invalid email or password');
     } finally {
       setLoading(false);
     }
@@ -67,6 +82,23 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {isSignUp && (
+            <div>
+              <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+                Full Name
+              </label>
+              <input
+                id="name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+                placeholder="Enter your full name"
+              />
+            </div>
+          )}
+
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
               Email Address
@@ -97,9 +129,38 @@ export default function LoginPage() {
             />
           </div>
 
+          {isSignUp && (
+            <div>
+              <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+                Role
+              </label>
+              <select
+                id="role"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                required
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition"
+              >
+                <option value="student">Student</option>
+                <option value="counsellor">Counsellor</option>
+                <option value="incharge">Incharge</option>
+                <option value="hod">HOD</option>
+                <option value="director">Director</option>
+                <option value="principal">Principal</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+          )}
+
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
               {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm">
+              {success}
             </div>
           )}
 
@@ -108,11 +169,25 @@ export default function LoginPage() {
             disabled={loading}
             className="w-full bg-blue-600 text-white py-3 rounded-lg font-medium hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Signing in...' : 'Sign In'}
+            {loading ? (isSignUp ? 'Creating Account...' : 'Signing in...') : (isSignUp ? 'Create Account' : 'Sign In')}
           </button>
         </form>
 
-        <div className="mt-6 text-center text-sm text-gray-600">
+        <div className="mt-6 text-center">
+          <button
+            type="button"
+            onClick={() => {
+              setIsSignUp(!isSignUp);
+              setError('');
+              setSuccess('');
+            }}
+            className="text-sm text-blue-600 hover:text-blue-700 font-medium"
+          >
+            {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
+          </button>
+        </div>
+
+        <div className="mt-4 text-center text-sm text-gray-600">
           <p>Secure access for authorized personnel only</p>
         </div>
       </div>
